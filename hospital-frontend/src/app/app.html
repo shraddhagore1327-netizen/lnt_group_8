@@ -1,0 +1,655 @@
+<div class="app-container">
+
+  <!-- SIDEBAR -->
+
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="brand-icon">✚</div>
+      <div>
+        <h2>MediCare</h2>
+        <span>Hospital Management</span>
+      </div>
+    </div>
+
+    <div class="menu-label">MAIN MENU</div>
+
+    <nav>
+      <button *ngFor="let page of ['Dashboard','Patients','Doctors','Departments','Appointments','Availability']"
+        [class.active]="activePage === page"
+        (click)="changePage(page)">
+
+        <span class="menu-icon">
+          {{ page === 'Dashboard' ? '▦' :
+             page === 'Patients' ? '♙' :
+             page === 'Doctors' ? '⚕' :
+             page === 'Departments' ? '▤' :
+             page === 'Appointments' ? '▣' : '◷' }}
+        </span>
+
+        {{ page }}
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="admin-avatar">A</div>
+      <div>
+        <strong>Administrator</strong>
+        <span>Hospital Admin</span>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN CONTENT -->
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <div>
+        <h1>{{ activePage }}</h1>
+        <p>Welcome back! Here's your hospital overview.</p>
+      </div>
+
+      <div class="topbar-right">
+        <span class="status-dot"></span>
+        <span>System Online</span>
+        <div class="profile">A</div>
+      </div>
+    </header>
+
+    <section class="content">
+
+      <div *ngIf="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="loading" class="loading">
+        Loading hospital data...
+      </div>
+
+      <!-- DASHBOARD -->
+
+      <div *ngIf="activePage === 'Dashboard'">
+
+        <div class="welcome-card">
+          <div>
+            <span class="welcome-tag">HOSPITAL OVERVIEW</span>
+            <h2>Good day, Administrator 👋</h2>
+            <p>Here's what's happening at your hospital today.</p>
+          </div>
+          <div class="welcome-icon">✚</div>
+        </div>
+
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <div class="stat-icon blue">♙</div>
+            <p>Total Patients</p>
+            <h2>{{ patients.length }}</h2>
+            <span>Registered patients</span>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon green">⚕</div>
+            <p>Total Doctors</p>
+            <h2>{{ doctors.length }}</h2>
+            <span>{{ activeDoctors }} active doctors</span>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon purple">▤</div>
+            <p>Departments</p>
+            <h2>{{ departments.length }}</h2>
+            <span>Hospital departments</span>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon orange">▣</div>
+            <p>Appointments</p>
+            <h2>{{ appointments.length }}</h2>
+            <span>All appointment records</span>
+          </div>
+
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h2>Appointment Overview</h2>
+            <p>Monitor your hospital's daily activity</p>
+          </div>
+        </div>
+
+        <div class="overview-grid">
+
+          <div class="overview-card">
+            <span>Today's Appointments</span>
+            <h2>{{ todayAppointments.length }}</h2>
+            <p>Appointments scheduled today</p>
+          </div>
+
+          <div class="overview-card">
+            <span>Available Time Slots</span>
+            <h2>{{ availableSlots }}</h2>
+            <p>{{ bookedSlots }} slots currently booked</p>
+          </div>
+
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h2>Weekly Appointment Calendar</h2>
+            <p>Appointments over the next seven days</p>
+          </div>
+        </div>
+
+        <div class="calendar-grid">
+          <div class="calendar-day"
+            *ngFor="let day of calendarDays"
+            [class.today]="day.isToday">
+
+            <span>{{ day.day }}</span>
+            <strong>{{ day.number }}</strong>
+            <small>{{ day.count }} appointments</small>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h2>Upcoming Appointments</h2>
+            <p>Next scheduled patient visits</p>
+          </div>
+          <button class="view-button" (click)="changePage('Appointments')">
+            View All →
+          </button>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>PATIENT</th>
+                <th>DOCTOR</th>
+                <th>DATE</th>
+                <th>TIME</th>
+                <th>STATUS</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let a of upcomingAppointments">
+                <td>#{{ a.appointmentId }}</td>
+                <td>{{ a.patient?.patientName || 'N/A' }}</td>
+                <td>{{ a.doctor?.doctorName || 'N/A' }}</td>
+                <td>{{ a.appointmentDate }}</td>
+                <td>{{ a.appointmentTime }}</td>
+                <td><span class="badge">{{ a.status }}</span></td>
+              </tr>
+
+              <tr *ngIf="upcomingAppointments.length === 0">
+                <td colspan="6" class="empty-state">No upcoming appointments.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <h2>Doctor Availability</h2>
+            <p>Consultation slot overview</p>
+          </div>
+          <button class="view-button" (click)="changePage('Availability')">
+            View Slots →
+          </button>
+        </div>
+
+        <div class="availability-summary">
+          <div class="availability-item">
+            <strong>{{ availableSlots }}</strong>
+            <span>Available Slots</span>
+          </div>
+          <div class="availability-item">
+            <strong>{{ bookedSlots }}</strong>
+            <span>Booked Slots</span>
+          </div>
+          <div class="availability-item">
+            <strong>{{ activeDoctors }}</strong>
+            <span>Active Doctors</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- PATIENTS -->
+
+      <div *ngIf="activePage === 'Patients'" class="module-card">
+
+        <div class="section-heading">
+          <div>
+            <h2>Patient Management</h2>
+            <p>Manage registered patients.</p>
+          </div>
+          <button class="primary-button" (click)="openPatientForm()">+ Add Patient</button>
+        </div>
+
+        <div *ngIf="showPatientForm" class="form-card">
+          <h3>{{ editingPatientId ? 'Edit Patient' : 'Add New Patient' }}</h3>
+
+          <form (ngSubmit)="savePatient()" #pf="ngForm">
+            <div class="form-grid">
+
+              <input name="patientName" [(ngModel)]="patientForm.patientName"
+                placeholder="Patient Name" required>
+
+              <input name="age" [(ngModel)]="patientForm.age"
+                type="number" min="1" placeholder="Age" required>
+
+              <select name="gender" [(ngModel)]="patientForm.gender" required>
+                <option value="">Select Gender</option>
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+              </select>
+
+              <select name="bloodGroup" [(ngModel)]="patientForm.bloodGroup" required>
+                <option value="">Blood Group</option>
+                <option *ngFor="let g of ['A+','A-','B+','B-','AB+','AB-','O+','O-']">{{ g }}</option>
+              </select>
+
+              <input name="phoneNumber" [(ngModel)]="patientForm.phoneNumber"
+                placeholder="Phone Number" required>
+
+              <input name="email" [(ngModel)]="patientForm.email"
+                type="email" placeholder="Email" required>
+
+              <input name="address" [(ngModel)]="patientForm.address"
+                placeholder="Address" required>
+
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" [disabled]="pf.invalid">Save Patient</button>
+              <button type="button" class="cancel-button"
+                (click)="showPatientForm = false">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>NAME</th><th>AGE</th><th>GENDER</th>
+                <th>BLOOD GROUP</th><th>PHONE</th><th>EMAIL</th><th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let p of patients">
+                <td>#{{ p.patientId }}</td>
+                <td>{{ p.patientName }}</td>
+                <td>{{ p.age }}</td>
+                <td>{{ p.gender }}</td>
+                <td>{{ p.bloodGroup }}</td>
+                <td>{{ p.phoneNumber }}</td>
+                <td>{{ p.email }}</td>
+                <td class="action-buttons">
+                  <button (click)="editPatient(p)">Edit</button>
+                  <button class="delete-button" (click)="deletePatient(p.patientId)">Delete</button>
+                </td>
+              </tr>
+              <tr *ngIf="patients.length === 0">
+                <td colspan="8" class="empty-state">No patients found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- DOCTORS -->
+
+      <div *ngIf="activePage === 'Doctors'" class="module-card">
+
+        <div class="section-heading">
+          <div>
+            <h2>Doctor Management</h2>
+            <p>Manage hospital doctors.</p>
+          </div>
+          <button class="primary-button" (click)="openDoctorForm()">+ Add Doctor</button>
+        </div>
+
+        <div *ngIf="showDoctorForm" class="form-card">
+          <h3>{{ editingDoctorId ? 'Edit Doctor' : 'Add New Doctor' }}</h3>
+
+          <form (ngSubmit)="saveDoctor()" #df="ngForm">
+            <div class="form-grid">
+
+              <input name="doctorName" [(ngModel)]="doctorForm.doctorName"
+                placeholder="Doctor Name" required>
+
+              <input name="specialization" [(ngModel)]="doctorForm.specialization"
+                placeholder="Specialization" required>
+
+              <input name="email" [(ngModel)]="doctorForm.email"
+                type="email" placeholder="Email" required>
+
+              <input name="phoneNumber" [(ngModel)]="doctorForm.phoneNumber"
+                placeholder="Phone Number" required>
+
+              <input name="qualification" [(ngModel)]="doctorForm.qualification"
+                placeholder="Qualification" required>
+
+              <input name="experience" [(ngModel)]="doctorForm.experience"
+                type="number" min="0" placeholder="Experience (years)" required>
+
+              <select name="departmentId" [(ngModel)]="doctorForm.departmentId" required>
+                <option [ngValue]="null">Select Department</option>
+                <option *ngFor="let d of departments" [ngValue]="d.departmentId">
+                  {{ d.departmentName }}
+                </option>
+              </select>
+
+              <select name="active" [(ngModel)]="doctorForm.active">
+                <option [ngValue]="true">Active</option>
+                <option [ngValue]="false">Inactive</option>
+              </select>
+
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" [disabled]="df.invalid">Save Doctor</button>
+              <button type="button" class="cancel-button"
+                (click)="showDoctorForm = false">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>NAME</th><th>SPECIALIZATION</th>
+                <th>QUALIFICATION</th><th>EXPERIENCE</th>
+                <th>DEPARTMENT</th><th>STATUS</th><th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let d of doctors">
+                <td>#{{ d.doctorId }}</td>
+                <td>{{ d.doctorName }}</td>
+                <td>{{ d.specialization }}</td>
+                <td>{{ d.qualification }}</td>
+                <td>{{ d.experience }} years</td>
+                <td>{{ d.department?.departmentName || 'N/A' }}</td>
+                <td>{{ d.active ? 'ACTIVE' : 'INACTIVE' }}</td>
+                <td class="action-buttons">
+                  <button (click)="editDoctor(d)">Edit</button>
+                  <button class="delete-button" (click)="deleteDoctor(d.doctorId)">Delete</button>
+                </td>
+              </tr>
+              <tr *ngIf="doctors.length === 0">
+                <td colspan="8" class="empty-state">No doctors found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- DEPARTMENTS -->
+
+      <div *ngIf="activePage === 'Departments'" class="module-card">
+
+        <div class="section-heading">
+          <div>
+            <h2>Department Management</h2>
+            <p>Manage hospital departments.</p>
+          </div>
+          <button class="primary-button" (click)="openDepartmentForm()">+ Add Department</button>
+        </div>
+
+        <div *ngIf="showDepartmentForm" class="form-card">
+          <h3>{{ editingDepartmentId ? 'Edit Department' : 'Add Department' }}</h3>
+
+          <form (ngSubmit)="saveDepartment()" #depForm="ngForm">
+            <div class="form-grid">
+
+              <input name="departmentName" [(ngModel)]="departmentForm.departmentName"
+                placeholder="Department Name" required>
+
+              <input name="departmentCode" [(ngModel)]="departmentForm.departmentCode"
+                placeholder="Department Code" required>
+
+              <input name="location" [(ngModel)]="departmentForm.location"
+                placeholder="Location" required>
+
+              <select name="active" [(ngModel)]="departmentForm.active">
+                <option [ngValue]="true">Active</option>
+                <option [ngValue]="false">Inactive</option>
+              </select>
+
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" [disabled]="depForm.invalid">Save Department</button>
+              <button type="button" class="cancel-button"
+                (click)="showDepartmentForm = false">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>NAME</th><th>CODE</th>
+                <th>LOCATION</th><th>STATUS</th><th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let d of departments">
+                <td>#{{ d.departmentId }}</td>
+                <td>{{ d.departmentName }}</td>
+                <td>{{ d.departmentCode }}</td>
+                <td>{{ d.location }}</td>
+                <td>{{ d.active ? 'ACTIVE' : 'INACTIVE' }}</td>
+                <td class="action-buttons">
+                  <button (click)="editDepartment(d)">Edit</button>
+                  <button class="delete-button"
+                    (click)="deleteDepartment(d.departmentId)">Delete</button>
+                </td>
+              </tr>
+              <tr *ngIf="departments.length === 0">
+                <td colspan="6" class="empty-state">No departments found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- APPOINTMENTS -->
+
+      <div *ngIf="activePage === 'Appointments'" class="module-card">
+
+        <div class="section-heading">
+          <div>
+            <h2>Appointment Management</h2>
+            <p>Book and manage patient appointments.</p>
+          </div>
+          <button class="primary-button" (click)="openAppointmentForm()">+ Book Appointment</button>
+        </div>
+
+        <div *ngIf="showAppointmentForm" class="form-card">
+          <h3>{{ editingAppointmentId ? 'Edit Appointment' : 'Book Appointment' }}</h3>
+
+          <form (ngSubmit)="saveAppointment()" #af="ngForm">
+            <div class="form-grid">
+
+              <select name="patientId" [(ngModel)]="appointmentForm.patientId" required>
+                <option [ngValue]="null">Select Patient</option>
+                <option *ngFor="let p of patients" [ngValue]="p.patientId">
+                  {{ p.patientName }}
+                </option>
+              </select>
+
+              <select name="slotId" [(ngModel)]="appointmentForm.slotId" required>
+                <option [ngValue]="null">Select Available Slot</option>
+                <option *ngFor="let s of appointmentSlots" [ngValue]="s.slotId">
+                  {{ s.doctor?.doctorName }} |
+                  {{ s.slotDate }} |
+                  {{ s.startTime }} - {{ s.endTime }}
+                </option>
+              </select>
+
+              <input name="reason" [(ngModel)]="appointmentForm.reason"
+                placeholder="Reason for appointment" required>
+
+              <select name="status" [(ngModel)]="appointmentForm.status">
+                <option value="SCHEDULED">Scheduled</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" [disabled]="af.invalid">Save Appointment</button>
+              <button type="button" class="cancel-button"
+                (click)="showAppointmentForm = false">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>PATIENT</th><th>DOCTOR</th>
+                <th>DATE</th><th>TIME</th><th>REASON</th>
+                <th>STATUS</th><th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let a of appointments">
+                <td>#{{ a.appointmentId }}</td>
+                <td>{{ a.patient?.patientName || 'N/A' }}</td>
+                <td>{{ a.doctor?.doctorName || 'N/A' }}</td>
+                <td>{{ a.appointmentDate }}</td>
+                <td>{{ a.appointmentTime }}</td>
+                <td>{{ a.reason }}</td>
+                <td>
+                  <span class="badge" [class.cancelled]="a.status === 'CANCELLED'">
+                    {{ a.status }}
+                  </span>
+                </td>
+                <td class="action-buttons">
+                  <button (click)="editAppointment(a)">Edit</button>
+                  <button *ngIf="a.status !== 'CANCELLED'"
+                    class="cancel-button"
+                    (click)="cancelAppointment(a)">Cancel</button>
+                  <button class="delete-button"
+                    (click)="deleteAppointment(a.appointmentId)">Delete</button>
+                </td>
+              </tr>
+              <tr *ngIf="appointments.length === 0">
+                <td colspan="8" class="empty-state">No appointments found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- AVAILABILITY -->
+
+      <div *ngIf="activePage === 'Availability'" class="module-card">
+
+        <div class="section-heading">
+          <div>
+            <h2>Doctor Availability</h2>
+            <p>Create and manage consultation slots.</p>
+          </div>
+          <button class="primary-button" (click)="openSlotForm()">+ Add Slot</button>
+        </div>
+
+        <div *ngIf="showSlotForm" class="form-card">
+          <h3>{{ editingSlotId ? 'Edit Availability Slot' : 'Create Availability Slot' }}</h3>
+
+          <form (ngSubmit)="saveSlot()" #sf="ngForm">
+            <div class="form-grid">
+
+              <select name="doctorId" [(ngModel)]="slotForm.doctorId" required>
+                <option [ngValue]="null">Select Doctor</option>
+                <option *ngFor="let d of doctors" [ngValue]="d.doctorId">
+                  {{ d.doctorName }}
+                </option>
+              </select>
+
+              <input name="slotDate" [(ngModel)]="slotForm.slotDate"
+                type="date" [min]="getLocalDate()" required>
+
+              <input name="startTime" [(ngModel)]="slotForm.startTime"
+                type="time" required>
+
+              <input name="endTime" [(ngModel)]="slotForm.endTime"
+                type="time" required>
+
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" [disabled]="sf.invalid">Save Slot</button>
+              <button type="button" class="cancel-button"
+                (click)="showSlotForm = false">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>DOCTOR</th><th>DATE</th>
+                <th>START TIME</th><th>END TIME</th>
+                <th>STATUS</th><th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of slots">
+                <td>#{{ s.slotId }}</td>
+                <td>{{ s.doctor?.doctorName || 'N/A' }}</td>
+                <td>{{ s.slotDate }}</td>
+                <td>{{ s.startTime }}</td>
+                <td>{{ s.endTime }}</td>
+                <td>
+                  <span class="badge" [class.cancelled]="s.slotStatus === 'BOOKED'">
+                    {{ s.slotStatus }}
+                  </span>
+                </td>
+                <td class="action-buttons">
+                  <button *ngIf="s.slotStatus === 'AVAILABLE'"
+                    (click)="editSlot(s)">Edit</button>
+                  <button *ngIf="s.slotStatus === 'AVAILABLE'"
+                    class="delete-button"
+                    (click)="deleteSlot(s.slotId)">Delete</button>
+                  <span *ngIf="s.slotStatus === 'BOOKED'">In use</span>
+                </td>
+              </tr>
+              <tr *ngIf="slots.length === 0">
+                <td colspan="7" class="empty-state">No slots found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </section>
+
+    <footer>MediCare Hospital Management System · Admin Dashboard</footer>
+
+  </main>
+
+</div>
+
+<router-outlet></router-outlet>
